@@ -1592,3 +1592,17 @@ func TestRepeatAndSubstrRejectNegativeArguments(t *testing.T) {
 		})
 	})
 }
+
+func TestDSLLineEndsWithCRLF(t *testing.T) {
+	eval := func(body, suffix string) interface{} {
+		expr, err := govaluate.NewEvaluableExpressionWithFunctions("line_ends_with(body, suffix)", DefaultHelperFunctions)
+		require.Nil(t, err)
+		res, err := expr.Evaluate(map[string]interface{}{"body": body, "suffix": suffix})
+		require.Nil(t, err)
+		return res
+	}
+	require.Equal(t, true, eval("first\r\nsecond", "first"))
+	require.Equal(t, true, eval("first\nsecond", "first"))
+	require.Equal(t, true, eval("a\r\nb\r\n", "b"))
+	require.Equal(t, false, eval("first\r\nsecond", "fir"))
+}

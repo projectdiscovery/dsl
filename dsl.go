@@ -809,6 +809,8 @@ func init() {
 				return nil, ErrInvalidDslFunction
 			}
 			for _, line := range strings.Split(toString(args[0]), "\n") {
+				// lines in HTTP responses are usually terminated by \r\n
+				line = strings.TrimSuffix(line, "\r")
 				for _, suffix := range args[1:] {
 					if strings.HasSuffix(line, toString(suffix)) {
 						return true, nil
