@@ -6,7 +6,11 @@ import (
 	"github.com/projectdiscovery/govaluate"
 )
 
-var defaultEngine *Engine
+var (
+	defaultEngine     *Engine
+	defaultEngineOnce sync.Once
+	defaultEngineErr  error
+)
 
 type Engine struct {
 	HelperFunctions map[string]govaluate.ExpressionFunction
@@ -23,20 +27,22 @@ func NewEngine() (*Engine, error) {
 }
 
 func (e *Engine) EvalExpr(expr string, vars map[string]interface{}) (interface{}, error) {
-	e.exprmux.Lock()
-	defer e.exprmux.Unlock()
 	compiled, err := govaluate.NewEvaluableExpressionWithFunctions(expr, e.HelperFunctions)
 	if err != nil {
 		return nil, err
 	}
 
+	e.exprmux.Lock()
 	e.ExpressionStore[expr] = compiled
+	e.exprmux.Unlock()
 
 	return compiled.Evaluate(vars)
 }
 
 func (e *Engine) EvalExprFromCache(expr string, vars map[string]interface{}) (interface{}, error) {
+	e.exprmux.RLock()
 	compiled, ok := e.ExpressionStore[expr]
+	e.exprmux.RUnlock()
 	if !ok {
 		return e.EvalExpr(expr, vars)
 	}
@@ -45,12 +51,11 @@ func (e *Engine) EvalExprFromCache(expr string, vars map[string]interface{}) (in
 }
 
 func EvalExpr(expr string, vars map[string]interface{}) (interface{}, error) {
-	if defaultEngine == nil {
-		var err error
-		defaultEngine, err = NewEngine()
-		if err != nil {
-			return nil, err
-		}
+	defaultEngineOnce.Do(func() {
+		defaultEngine, defaultEngineErr = NewEngine()
+	})
+	if defaultEngineErr != nil {
+		return nil, defaultEngineErr
 	}
 
 	return defaultEngine.EvalExprFromCache(expr, vars)
