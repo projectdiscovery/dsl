@@ -200,13 +200,14 @@ func TrimAll(s, cutset string) string {
 }
 
 func RandSeq(base string, n int) string {
-	if n <= 0 || len(base) == 0 {
+	charset := []rune(base)
+	if n <= 0 || len(charset) == 0 {
 		return ""
 	}
 	b := make([]rune, n)
 	for i := range b {
-		rint, _ := randint.IntN(len(base))
-		b[i] = rune(base[rint])
+		rint, _ := randint.IntN(len(charset))
+		b[i] = charset[rint]
 	}
 	return string(b)
 }
