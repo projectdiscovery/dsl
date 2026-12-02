@@ -978,8 +978,7 @@ func init() {
 					charSet = inputCharSet
 				}
 			}
-			rint, err := randint.IntN(len(charSet))
-			return string(charSet[rint]), err
+			return RandSeq(charSet, 1), nil
 		}))
 	MustAddFunction(NewWithSingleSignature("rand_base",
 		"(length uint, optionalCharSet string) string",
