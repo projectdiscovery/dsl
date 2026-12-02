@@ -200,6 +200,9 @@ func TrimAll(s, cutset string) string {
 }
 
 func RandSeq(base string, n int) string {
+	if n <= 0 || len(base) == 0 {
+		return ""
+	}
 	b := make([]rune, n)
 	for i := range b {
 		rint, _ := randint.IntN(len(base))
