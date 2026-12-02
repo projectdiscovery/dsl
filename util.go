@@ -200,9 +200,20 @@ func TrimAll(s, cutset string) string {
 }
 
 func RandSeq(base string, n int) string {
-	charset := []rune(base)
-	if n <= 0 || len(charset) == 0 {
+	if n <= 0 || len(base) == 0 {
 		return ""
+	}
+	// Valid UTF-8 is sampled by rune so multibyte characters stay whole. Any
+	// other charset, such as raw bytes from hex_decode, keeps mapping each byte
+	// to its code point so distinct bytes do not collapse into U+FFFD.
+	var charset []rune
+	if utf8.ValidString(base) {
+		charset = []rune(base)
+	} else {
+		charset = make([]rune, len(base))
+		for i := 0; i < len(base); i++ {
+			charset[i] = rune(base[i])
+		}
 	}
 	b := make([]rune, n)
 	for i := range b {
