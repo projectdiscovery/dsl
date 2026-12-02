@@ -194,6 +194,9 @@ func init() {
 	SetRegexCacheSize(DefaultCacheSize)
 }
 
+// maxRepeatLength is the longest string repeat will build.
+const maxRepeatLength = 1 << 26
+
 func init() {
 	// note: index helper is zero based
 	MustAddFunction(NewWithPositionalArgs("index", 2, true, func(args ...interface{}) (interface{}, error) {
@@ -349,7 +352,11 @@ func init() {
 		if count < 0 {
 			return nil, errkit.New("negative count")
 		}
-		return strings.Repeat(toString(args[0]), count), nil
+		str := toString(args[0])
+		if len(str) > 0 && count > maxRepeatLength/len(str) {
+			return nil, errkit.New("repeat result too large")
+		}
+		return strings.Repeat(str, count), nil
 	}))
 	MustAddFunction(NewWithPositionalArgs("replace", 3, true, func(args ...interface{}) (interface{}, error) {
 		return strings.ReplaceAll(toString(args[0]), toString(args[1]), toString(args[2])), nil
