@@ -197,6 +197,9 @@ func init() {
 // maxRepeatLength is the longest string repeat will build.
 const maxRepeatLength = 1 << 26
 
+// maxGeneratedLength is the longest string padding and the rand_* helpers will build.
+const maxGeneratedLength = 1 << 26
+
 func init() {
 	// note: index helper is zero based
 	MustAddFunction(NewWithPositionalArgs("index", 2, true, func(args ...interface{}) (interface{}, error) {
@@ -1004,6 +1007,9 @@ func init() {
 			if err != nil {
 				return nil, err
 			}
+			if length > maxGeneratedLength {
+				return nil, errkit.New("length too large")
+			}
 
 			if argSize == 2 {
 				inputCharSet := toString(args[1])
@@ -1028,6 +1034,9 @@ func init() {
 			if err != nil {
 				return nil, err
 			}
+			if length > maxGeneratedLength {
+				return nil, errkit.New("length too large")
+			}
 
 			if argSize == 2 {
 				badChars = toString(args[1])
@@ -1050,6 +1059,9 @@ func init() {
 			if err != nil {
 				return nil, err
 			}
+			if length > maxGeneratedLength {
+				return nil, errkit.New("length too large")
+			}
 
 			if argSize == 2 {
 				badChars = toString(args[1])
@@ -1069,6 +1081,9 @@ func init() {
 			length, err := toInt(args[0])
 			if err != nil {
 				return nil, err
+			}
+			if length > maxGeneratedLength {
+				return nil, errkit.New("length too large")
 			}
 			badNumbers := ""
 
@@ -1246,6 +1261,9 @@ func init() {
 		}
 		if bLen == 0 {
 			return nil, errkit.New("invalid padding length")
+		}
+		if bLen > maxGeneratedLength {
+			return nil, errkit.New("padding length too large")
 		}
 		bByte := []byte(toString(args[1]))
 		if len(bByte) == 0 {
