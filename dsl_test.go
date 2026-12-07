@@ -26,6 +26,24 @@ func TestIndex(t *testing.T) {
 	require.Equal(t, true, result, "could not get index data")
 }
 
+func TestIndexReturnsTheByteAtThePosition(t *testing.T) {
+	eval := func(expression string, body string) interface{} {
+		expr, err := govaluate.NewEvaluableExpressionWithFunctions(expression, DefaultHelperFunctions)
+		require.Nil(t, err)
+		res, err := expr.Evaluate(map[string]interface{}{"body": body})
+		require.Nil(t, err)
+		return res
+	}
+	body := "\xff\x00AB"
+	require.Equal(t, "ff", eval("hex_encode(index(body, 0))", body))
+	require.Equal(t, "00", eval("hex_encode(index(body, 1))", body))
+	require.Equal(t, "A", eval("index(body, 2)", body))
+	require.Equal(t, "c3", eval("hex_encode(index(hex_decode('c3a9'), 0))", ""))
+	require.Equal(t, true, eval("index(body, 0) == substr(body, 0, 1)", body))
+	require.Equal(t, true, eval("index(body, 1) + index(body, 2) == substr(body, 1, 3)", body))
+	require.Equal(t, true, eval("len(index('h\u00e9llo', 1)) == 1", ""))
+}
+
 func TestDSLURLEncodeDecode(t *testing.T) {
 	t.Run("Standard encoding (default mode)", func(t *testing.T) {
 		testCases := []struct {

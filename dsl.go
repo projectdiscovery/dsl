@@ -219,7 +219,7 @@ func init() {
 			if index < 0 || index >= l {
 				return nil, fmt.Errorf("index out of range for %v: %d", v, index)
 			}
-			return string(str[index]), nil
+			return str[index : index+1], nil
 		}
 	}))
 
