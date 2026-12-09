@@ -38,7 +38,7 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"github.com/Mzack9999/gcache"
+	"github.com/projectdiscovery/gcache"
 	"github.com/asaskevich/govalidator"
 	"github.com/brianvoe/gofakeit/v7"
 	"github.com/gosimple/slug"

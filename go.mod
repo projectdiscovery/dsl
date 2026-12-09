@@ -3,7 +3,6 @@ module github.com/projectdiscovery/dsl
 go 1.26.0
 
 require (
-	github.com/Mzack9999/gcache v0.0.0-20230410081825-519e28eab057
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2
 	github.com/brianvoe/gofakeit/v7 v7.2.1
 	github.com/gosimple/slug v1.15.0
@@ -24,7 +23,10 @@ require (
 	golang.org/x/text v0.43.0
 )
 
-require github.com/projectdiscovery/wappalyzergo v0.3.12
+require (
+	github.com/projectdiscovery/gcache v0.0.0-20241015120333-12546c6e3f4c
+	github.com/projectdiscovery/wappalyzergo v0.3.12
+)
 
 require (
 	github.com/google/go-cmp v0.7.0 // indirect
@@ -43,7 +45,7 @@ require (
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/projectdiscovery/blackrock v0.0.4 // indirect
-	github.com/projectdiscovery/govaluate v0.0.0-20260504230327-80320480bb6e
+	github.com/projectdiscovery/govaluate v0.0.0-20261208164851-3660bd5ec956
 	github.com/saintfish/chardet v0.0.0-20230101081208-5e3ef4b5456d // indirect
 	github.com/tidwall/gjson v1.18.0 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
