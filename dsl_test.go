@@ -582,6 +582,9 @@ func TestGetPrintableDslFunctionSignatures(t *testing.T) {
 	hmac(arg1, arg2, arg3 interface{}) interface{}
 	html_escape(s string, optionalConvertAllChars bool) string
 	html_unescape(arg1 interface{}) interface{}
+	icontains(arg1, arg2 interface{}) interface{}
+	icontains_all(body interface{}, substrs ...string) bool
+	icontains_any(body interface{}, substrs ...string) bool
 	index(arg1, arg2 interface{}) interface{}
 	inflate(data string, optionalReadLimit int) string
 	ip_format(arg1, arg2 interface{}) interface{}
@@ -1623,4 +1626,18 @@ func TestDSLLineEndsWithCRLF(t *testing.T) {
 	require.Equal(t, true, eval("first\nsecond", "first"))
 	require.Equal(t, true, eval("a\r\nb\r\n", "b"))
 	require.Equal(t, false, eval("first\r\nsecond", "fir"))
+}
+
+func TestIContains(t *testing.T) {
+	tests := map[string]bool{
+		`icontains("Server: NGINX", "nginx")`:                  true,
+		`icontains("Server: nginx", "Apache")`:                 false,
+		`icontains_all("Powered-By: PHP/8", "php", "POWERED")`: true,
+		`icontains_all("Powered-By: PHP/8", "php", "asp")`:     false,
+		`icontains_any("X-Jenkins: 2.4", "gitlab", "JENKINS")`: true,
+		`icontains_any("X-Jenkins: 2.4", "gitlab", "gitea")`:   false,
+	}
+	for expr, want := range tests {
+		require.Equal(t, want, evaluateExpression(t, expr), expr)
+	}
 }

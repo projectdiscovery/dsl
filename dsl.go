@@ -740,32 +740,25 @@ func init() {
 	MustAddFunction(NewWithSingleSignature("contains_all",
 		"(body interface{}, substrs ...string) bool",
 		true,
-		func(arguments ...interface{}) (interface{}, error) {
-			if len(arguments) == 0 {
-				return nil, ErrInvalidDslFunction
-			}
-			body := toString(arguments[0])
-			for _, value := range arguments[1:] {
-				if !strings.Contains(body, toString(value)) {
-					return false, nil
-				}
-			}
-			return true, nil
-		}))
+		containsAll))
 	MustAddFunction(NewWithSingleSignature("contains_any",
 		"(body interface{}, substrs ...string) bool",
 		true,
-		func(arguments ...interface{}) (interface{}, error) {
-			if len(arguments) == 0 {
-				return nil, ErrInvalidDslFunction
-			}
-			body := toString(arguments[0])
-			for _, value := range arguments[1:] {
-				if strings.Contains(body, toString(value)) {
-					return true, nil
-				}
-			}
-			return false, nil
+		containsAny))
+	MustAddFunction(NewWithPositionalArgs("icontains", 2, true, func(args ...interface{}) (interface{}, error) {
+		return strings.Contains(strings.ToLower(toString(args[0])), strings.ToLower(toString(args[1]))), nil
+	}))
+	MustAddFunction(NewWithSingleSignature("icontains_all",
+		"(body interface{}, substrs ...string) bool",
+		true,
+		func(args ...interface{}) (interface{}, error) {
+			return containsAll(toLowerArgs(args)...)
+		}))
+	MustAddFunction(NewWithSingleSignature("icontains_any",
+		"(body interface{}, substrs ...string) bool",
+		true,
+		func(args ...interface{}) (interface{}, error) {
+			return containsAny(toLowerArgs(args)...)
 		}))
 	MustAddFunction(NewWithSingleSignature("starts_with",
 		"(str string, prefix ...string) bool",
