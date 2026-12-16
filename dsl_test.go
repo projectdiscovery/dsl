@@ -655,6 +655,7 @@ func TestGetPrintableDslFunctionSignatures(t *testing.T) {
 	wait_for(seconds uint)
 	wappalyzer(headers, body string) []string
 	xor(args ...interface{}) interface{}
+	xpath(arg1, arg2 interface{}) interface{}
 	zip(file_entry string, content string, ... ) []byte
 	zlib(arg1 interface{}) interface{}
 	zlib_decode(data string, optionalReadLimit int) string

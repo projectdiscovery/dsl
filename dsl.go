@@ -1801,6 +1801,7 @@ func init() {
 	)
 
 	registerWappalyzerFunction()
+	registerXPathFunction()
 
 	DefaultHelperFunctions = HelperFunctions()
 	FunctionNames = GetFunctionNames(DefaultHelperFunctions)
