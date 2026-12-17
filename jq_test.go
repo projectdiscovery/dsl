@@ -38,8 +38,13 @@ func TestJQErrors(t *testing.T) {
 	_, err := runJQ(`{"a":1}`, ".a |")
 	require.ErrorContains(t, err, "invalid jq query")
 
-	_, err = runJQ(`not json`, ".a")
-	require.ErrorContains(t, err, "invalid json input")
+	// A non-JSON body is routine (HTML pages, empty bodies), so it must carry
+	// ErrParsingArg, whose message nuclei matches to keep the error quiet.
+	for _, body := range []string{`not json`, `<html></html>`, ``, `{"a":1} trailing`} {
+		_, err = runJQ(body, ".a")
+		require.ErrorIs(t, err, ErrParsingArg, body)
+		require.ErrorContains(t, err, "error parsing argument value", body)
+	}
 
 	_, err = runJQ(`{"a":1}`, `error("boom")`)
 	require.ErrorContains(t, err, "boom")
@@ -67,4 +72,23 @@ func TestJQCannotReadEnvironment(t *testing.T) {
 	got, err = runJQ(`{}`, `env | length`)
 	require.NoError(t, err)
 	require.Equal(t, float64(0), got)
+}
+
+// Integers above 2^53 are rounded by float64, which corrupts extracted IDs.
+func TestJQKeepsLargeIntegersExact(t *testing.T) {
+	const body = `{"id":1234567890123456789,"big":123456789012345678901234567890,"neg":-9007199254740993,"small":42,"ratio":0.5}`
+	tests := map[string]interface{}{
+		".id":            "1234567890123456789",
+		".big":           "123456789012345678901234567890",
+		".neg":           "-9007199254740993",
+		".small":         float64(42),
+		".small + 1":     float64(43),
+		".ratio":         0.5,
+		".id | tostring": "1234567890123456789",
+	}
+	for query, want := range tests {
+		got, err := runJQ(body, query)
+		require.NoError(t, err, query)
+		require.Equal(t, want, got, query)
+	}
 }

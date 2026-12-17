@@ -5,42 +5,45 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"math/big"
+	"strconv"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/itchyny/gojq"
 	"github.com/projectdiscovery/gcache"
 )
 
+// jq can loop forever (repeat, recurse, range without a bound), and the query
+// runs once per response, so a bad query must not stall a scan.
+//
+// Neither limit bounds a single step: gojq checks the context between
+// opcodes, so one operation such as `"x" * 2147483646` (2 GiB) or
+// `null | .[536870911] = 1` (8 GiB) allocates before the timeout can act.
+// Queries come from the template, not the scanned response, so this is the
+// same trust a template already needs for anything else it runs.
 const (
-	// jq can loop forever (repeat, recurse, range without a bound), and the
-	// query runs once per response, so a bad query must not stall a scan.
 	jqTimeout = time.Second
 	// maxJQResults bounds memory for queries that emit values without end.
 	maxJQResults = 10000
+	// maxExactFloat is the largest integer a float64 holds exactly (2^53).
+	maxExactFloat = 1 << 53
 )
 
 var (
 	errJQTooManyResults = errors.New("jq query produced too many results")
 
-	// compiledJQCache mirrors compiledRegexCache: templates reuse a handful of
-	// queries against many bodies, and a compiled *gojq.Code is safe for
-	// concurrent use.
-	compiledJQCache atomic.Pointer[gcache.Cache[string, *gojq.Code]]
+	// compiledJQCache: templates reuse a handful of queries against many
+	// bodies, and a compiled *gojq.Code is safe for concurrent use.
+	compiledJQCache = gcache.New[string, *gojq.Code](DefaultCacheSize).LRU().Build()
 )
-
-func init() {
-	cache := gcache.New[string, *gojq.Code](DefaultCacheSize).LRU().Build()
-	compiledJQCache.Store(&cache)
-}
 
 // compileJQ parses and compiles query, reusing an earlier compilation. No
 // environment loader is passed, so $ENV and env stay empty and a template
 // cannot read the scanner's environment.
 func compileJQ(query string) (*gojq.Code, error) {
-	cache := compiledJQCache.Load()
-	if code, err := (*cache).GetIFPresent(query); err == nil {
+	if code, err := compiledJQCache.GetIFPresent(query); err == nil {
 		return code, nil
 	}
 
@@ -52,7 +55,7 @@ func compileJQ(query string) (*gojq.Code, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid jq query: %w", err)
 	}
-	_ = (*cache).Set(query, code)
+	_ = compiledJQCache.Set(query, code)
 	return code, nil
 }
 
@@ -68,9 +71,12 @@ func runJQ(input, query string) (interface{}, error) {
 		return nil, err
 	}
 
-	var document interface{}
-	if err := json.Unmarshal([]byte(input), &document); err != nil {
-		return nil, fmt.Errorf("invalid json input: %w", err)
+	document, err := decodeJSON(input)
+	if err != nil {
+		// The body comes from the scanned host, and most responses are not
+		// JSON. ErrParsingArg is the error nuclei keeps quiet, so a template
+		// run against HTML does not warn on every response.
+		return nil, fmt.Errorf("%w: invalid json input: %w", ErrParsingArg, err)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), jqTimeout)
@@ -114,13 +120,58 @@ func runJQ(input, query string) (interface{}, error) {
 	return strings.Join(lines, "\n"), nil
 }
 
-// jqValue converts one gojq result into a DSL value. gojq yields ints for
-// whole numbers; DSL arithmetic and comparisons work on float64.
+// decodeJSON decodes input keeping integers exact: float64 rounds anything
+// above 2^53, which corrupts extracted IDs. Numbers become the types gojq
+// computes with (int, *big.Int, float64).
+func decodeJSON(input string) (interface{}, error) {
+	decoder := json.NewDecoder(strings.NewReader(input))
+	decoder.UseNumber()
+	var document interface{}
+	if err := decoder.Decode(&document); err != nil {
+		return nil, err
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return nil, errors.New("unexpected data after the JSON value")
+	}
+	return normalizeJSONNumbers(document), nil
+}
+
+func normalizeJSONNumbers(value interface{}) interface{} {
+	switch v := value.(type) {
+	case json.Number:
+		if i, err := strconv.Atoi(v.String()); err == nil {
+			return i
+		}
+		if !strings.ContainsAny(v.String(), ".eE") {
+			if i, ok := new(big.Int).SetString(v.String(), 10); ok {
+				return i
+			}
+		}
+		f, _ := v.Float64()
+		return f
+	case map[string]interface{}:
+		for key, item := range v {
+			v[key] = normalizeJSONNumbers(item)
+		}
+	case []interface{}:
+		for i, item := range v {
+			v[i] = normalizeJSONNumbers(item)
+		}
+	}
+	return value
+}
+
+// jqValue converts one gojq result into a DSL value. DSL arithmetic and
+// comparisons work on float64, so integers become float64 while that is
+// exact and a decimal string beyond it.
 func jqValue(value interface{}) (interface{}, error) {
 	switch v := value.(type) {
 	case nil, string, bool, float64:
 		return v, nil
 	case int:
+		if v > maxExactFloat || v < -maxExactFloat {
+			return strconv.Itoa(v), nil
+		}
 		return float64(v), nil
 	case map[string]interface{}, []interface{}:
 		encoded, err := gojq.Marshal(v)
