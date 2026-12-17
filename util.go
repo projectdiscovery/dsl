@@ -410,3 +410,37 @@ func hexRune(s string) rune {
 	v, _ := strconv.ParseInt(s, 16, 32)
 	return rune(v)
 }
+
+func containsAll(args ...interface{}) (interface{}, error) {
+	if len(args) == 0 {
+		return nil, ErrInvalidDslFunction
+	}
+	body := toString(args[0])
+	for _, value := range args[1:] {
+		if !strings.Contains(body, toString(value)) {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+func containsAny(args ...interface{}) (interface{}, error) {
+	if len(args) == 0 {
+		return nil, ErrInvalidDslFunction
+	}
+	body := toString(args[0])
+	for _, value := range args[1:] {
+		if strings.Contains(body, toString(value)) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func toLowerArgs(args []interface{}) []interface{} {
+	lowered := make([]interface{}, len(args))
+	for i, arg := range args {
+		lowered[i] = strings.ToLower(toString(arg))
+	}
+	return lowered
+}
