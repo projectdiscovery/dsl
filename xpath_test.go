@@ -41,6 +41,13 @@ func TestXPathErrors(t *testing.T) {
 
 	_, err = runXPath(strings.Repeat("<p></p>", maxXPathResults+1), "//p")
 	require.ErrorIs(t, err, errXPathTooManyResults)
+
+	// Few nodes, but each nested div repeats the text of everything inside it.
+	const depth = 100
+	text := strings.Repeat("x", maxXPathResultBytes/depth*2)
+	nested := strings.Repeat("<div>", depth) + text + strings.Repeat("</div>", depth)
+	_, err = runXPath(nested, "//div")
+	require.ErrorIs(t, err, errXPathTooManyResults)
 }
 
 // nuclei evaluates templates concurrently, so the same query runs on many

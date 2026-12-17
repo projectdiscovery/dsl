@@ -9,10 +9,16 @@ import (
 	"github.com/antchfx/xpath"
 )
 
-// maxXPathResults bounds memory for queries such as //* on a large page.
-const maxXPathResults = 10000
+// An element's value is the text of its whole subtree, so nested matches
+// repeat the same text: //div over 100 nested divs returns 100 copies of the
+// page. The scanned host controls the body, so both the node count and the
+// total size are capped.
+const (
+	maxXPathResults     = 10000
+	maxXPathResultBytes = 1 << 24
+)
 
-var errXPathTooManyResults = errors.New("xpath query matched too many nodes")
+var errXPathTooManyResults = errors.New("xpath query result too large")
 
 // runXPath evaluates query against the HTML document input.
 //
@@ -41,11 +47,14 @@ func runXPath(input, query string) (interface{}, error) {
 	}
 
 	var values []string
+	var size int
 	for iter.MoveNext() {
-		if len(values) == maxXPathResults {
+		value := iter.Current().Value()
+		size += len(value)
+		if len(values) == maxXPathResults || size > maxXPathResultBytes {
 			return nil, errXPathTooManyResults
 		}
-		values = append(values, iter.Current().Value())
+		values = append(values, value)
 	}
 	return strings.Join(values, "\n"), nil
 }
