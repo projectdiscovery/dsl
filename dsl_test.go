@@ -591,6 +591,7 @@ func TestGetPrintableDslFunctionSignatures(t *testing.T) {
 	jarm(arg1 interface{}) interface{}
 	join(separator string, elements ...interface{}) string
 	join(separator string, elements []interface{}) string
+	jq(arg1, arg2 interface{}) interface{}
 	json_minify(arg1 interface{}) interface{}
 	json_prettify(arg1 interface{}) interface{}
 	len(arg1 interface{}) interface{}
