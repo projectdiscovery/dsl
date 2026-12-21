@@ -46,8 +46,16 @@ func TestXPathErrors(t *testing.T) {
 	const depth = 100
 	text := strings.Repeat("x", maxXPathResultBytes/depth*2)
 	nested := strings.Repeat("<div>", depth) + text + strings.Repeat("</div>", depth)
-	_, err = runXPath(nested, "//div")
-	require.ErrorIs(t, err, errXPathTooManyResults)
+	for _, query := range []string{
+		"//div",
+		// String functions read every node's value, then return one string.
+		"string-join(//div, ' ')",
+		// So do predicates, even when the result is a number.
+		"count(//div[contains(., 'y')])",
+	} {
+		_, err = runXPath(nested, query)
+		require.ErrorIs(t, err, errXPathTooManyResults, query)
+	}
 }
 
 // nuclei evaluates templates concurrently, so the same query runs on many

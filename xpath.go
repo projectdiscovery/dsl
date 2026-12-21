@@ -10,9 +10,10 @@ import (
 )
 
 // An element's value is the text of its whole subtree, so nested matches
-// repeat the same text: //div over 100 nested divs returns 100 copies of the
-// page. The scanned host controls the body, so both the node count and the
-// total size are capped.
+// repeat the same text: //div over 100 nested divs reads 100 copies of the
+// page, whether it returns them, joins them with string-join() or tests them
+// in a predicate. The scanned host controls the body, so the node count and
+// the total size of every value read are capped.
 const (
 	maxXPathResults     = 10000
 	maxXPathResultBytes = 1 << 24
@@ -40,23 +41,74 @@ func runXPath(input, query string) (interface{}, error) {
 		return nil, fmt.Errorf("invalid html input: %w", err)
 	}
 
-	result := expr.Evaluate(htmlquery.CreateXPathNavigator(doc))
+	budget := &xpathBudget{left: maxXPathResultBytes}
+	result := expr.Evaluate(&budgetNavigator{NodeNavigator: htmlquery.CreateXPathNavigator(doc), budget: budget})
 	iter, ok := result.(*xpath.NodeIterator)
 	if !ok {
+		if budget.exceeded {
+			return nil, errXPathTooManyResults
+		}
 		return result, nil
 	}
 
 	var values []string
-	var size int
 	for iter.MoveNext() {
-		value := iter.Current().Value()
-		size += len(value)
-		if len(values) == maxXPathResults || size > maxXPathResultBytes {
+		if len(values) == maxXPathResults {
 			return nil, errXPathTooManyResults
 		}
-		values = append(values, value)
+		values = append(values, iter.Current().Value())
+		if budget.exceeded {
+			return nil, errXPathTooManyResults
+		}
 	}
 	return strings.Join(values, "\n"), nil
+}
+
+// xpathBudget is shared by every copy of one query's navigator.
+type xpathBudget struct {
+	left     int
+	exceeded bool
+}
+
+// budgetNavigator charges each Value() to the query's budget. Once it runs
+// out, Value() returns "" without reading the subtree, and runXPath reports
+// the error, because Value() itself cannot return one.
+type budgetNavigator struct {
+	xpath.NodeNavigator
+	budget *xpathBudget
+}
+
+func (n *budgetNavigator) Value() string {
+	if n.budget.exceeded {
+		return ""
+	}
+	value := n.NodeNavigator.Value()
+	n.budget.left -= len(value)
+	if n.budget.left < 0 {
+		n.budget.exceeded = true
+		return ""
+	}
+	return value
+}
+
+func (n *budgetNavigator) Copy() xpath.NodeNavigator {
+	return &budgetNavigator{NodeNavigator: n.NodeNavigator.Copy(), budget: n.budget}
+}
+
+func (n *budgetNavigator) MoveTo(other xpath.NodeNavigator) bool {
+	if o, ok := other.(*budgetNavigator); ok {
+		other = o.NodeNavigator
+	}
+	return n.NodeNavigator.MoveTo(other)
+}
+
+// Identity below relies on htmlquery's navigator providing it.
+var _ xpath.NodeIdentity = (*htmlquery.NodeNavigator)(nil)
+
+// Identity forwards xpath's optional O(1) node identity, which it otherwise
+// replaces with a walk to the root for every node it deduplicates.
+func (n *budgetNavigator) Identity() uint64 {
+	return n.NodeNavigator.(xpath.NodeIdentity).Identity()
 }
 
 func registerXPathFunction() {
