@@ -169,10 +169,13 @@ func jqValue(value interface{}) (interface{}, error) {
 	case nil, string, bool, float64:
 		return v, nil
 	case int:
-		if v > maxExactFloat || v < -maxExactFloat {
-			return strconv.Itoa(v), nil
+		return exactIntValue(int64(v), strconv.Itoa(v)), nil
+	case *big.Int:
+		// 32-bit targets get these for anything past int32.
+		if !v.IsInt64() {
+			return v.String(), nil
 		}
-		return float64(v), nil
+		return exactIntValue(v.Int64(), v.String()), nil
 	case map[string]interface{}, []interface{}:
 		encoded, err := gojq.Marshal(v)
 		if err != nil {
@@ -180,9 +183,15 @@ func jqValue(value interface{}) (interface{}, error) {
 		}
 		return string(encoded), nil
 	default:
-		// *big.Int for integers beyond int range.
 		return fmt.Sprint(v), nil
 	}
+}
+
+func exactIntValue(v int64, decimal string) interface{} {
+	if v > maxExactFloat || v < -maxExactFloat {
+		return decimal
+	}
+	return float64(v)
 }
 
 func registerJQFunction() {

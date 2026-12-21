@@ -1,6 +1,7 @@
 package dsl
 
 import (
+	"math/big"
 	"os"
 	"testing"
 
@@ -90,5 +91,25 @@ func TestJQKeepsLargeIntegersExact(t *testing.T) {
 		got, err := runJQ(body, query)
 		require.NoError(t, err, query)
 		require.Equal(t, want, got, query)
+	}
+}
+
+// On 32-bit targets, integers past int32 arrive as *big.Int, and they must
+// convert the same way they do from int on 64-bit targets.
+func TestJQValueTreatsBigIntLikeInt(t *testing.T) {
+	tests := map[string]interface{}{
+		"3000000000":            float64(3000000000),
+		"-3000000000":           float64(-3000000000),
+		"9007199254740992":      float64(9007199254740992),
+		"9007199254740993":      "9007199254740993",
+		"-9007199254740993":     "-9007199254740993",
+		"123456789012345678901": "123456789012345678901",
+	}
+	for input, want := range tests {
+		n, ok := new(big.Int).SetString(input, 10)
+		require.True(t, ok, input)
+		got, err := jqValue(n)
+		require.NoError(t, err, input)
+		require.Equal(t, want, got, input)
 	}
 }
