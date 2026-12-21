@@ -560,6 +560,10 @@ func init() {
 		stdBase64 := base64.StdEncoding.EncodeToString([]byte(toString(args[0])))
 		return insertInto(stdBase64, 76, '\n'), nil
 	}))
+	// JWTs and PKCE challenges use this unpadded URL-safe form (RFC 4648 section 5).
+	MustAddFunction(NewWithPositionalArgs("base64_url", 1, true, func(args ...interface{}) (interface{}, error) {
+		return base64.RawURLEncoding.EncodeToString([]byte(toString(args[0]))), nil
+	}))
 	MustAddFunction(NewWithPositionalArgs("base64_decode", 1, true, func(args ...interface{}) (interface{}, error) {
 		data, err := base64.StdEncoding.DecodeString(toString(args[0]))
 		return string(data), err

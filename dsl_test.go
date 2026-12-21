@@ -556,6 +556,7 @@ func TestGetPrintableDslFunctionSignatures(t *testing.T) {
 	base64(arg1 interface{}) interface{}
 	base64_decode(arg1 interface{}) interface{}
 	base64_py(arg1 interface{}) interface{}
+	base64_url(arg1 interface{}) interface{}
 	bin_to_dec(arg1 interface{}) interface{}
 	compare_versions(firstVersion, constraints ...string) bool
 	concat(args ...interface{}) string
@@ -673,6 +674,8 @@ func TestDslExpressions(t *testing.T) {
 		`base64("Hello")`:                                "SGVsbG8=",
 		`base64(1234)`:                                   "MTIzNA==",
 		`base64_py("Hello")`:                             "SGVsbG8=\n",
+		`base64_url(hex_decode("fbff"))`:                 "-_8",
+		`base64_url("Hello")`:                            "SGVsbG8",
 		`hex_encode("aa")`:                               "6161",
 		`hex_encode("aa", "standard")`:                   "6161",
 		`hex_encode("aa", "x")`:                          "\\x61\\x61",
@@ -1639,5 +1642,13 @@ func TestIContains(t *testing.T) {
 	}
 	for expr, want := range tests {
 		require.Equal(t, want, evaluateExpression(t, expr), expr)
+	}
+}
+
+// Templates build PKCE challenges and JWT segments by rewriting base64 by hand.
+func TestBase64URLMatchesTheHandRolledForm(t *testing.T) {
+	for _, input := range []string{`hex_decode(sha256("verifier"))`, `hex_decode("fbff")`, `"a"`} {
+		expr := fmt.Sprintf(`base64_url(%[1]s) == trim_right(replace(replace(base64(%[1]s), "+", "-"), "/", "_"), "=")`, input)
+		require.Equal(t, true, evaluateExpression(t, expr), expr)
 	}
 }
