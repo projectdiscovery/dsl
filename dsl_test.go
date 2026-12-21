@@ -613,6 +613,7 @@ func TestGetPrintableDslFunctionSignatures(t *testing.T) {
 	regex(arg1, arg2 interface{}) interface{}
 	regex_all(pattern string, inputs ...string) bool
 	regex_any(pattern string, inputs ...string) bool
+	regex_extract(pattern, input string, optionalGroup int) string
 	remove_bad_chars(arg1, arg2 interface{}) interface{}
 	repeat(arg1, arg2 interface{}) interface{}
 	replace(arg1, arg2, arg3 interface{}) interface{}
@@ -1517,6 +1518,33 @@ func TestRegexFunctions(t *testing.T) {
 			`regex_any("test", "TEST", "TEST", "TEST")`:   false,
 		}
 		testDslExpressions(t, tests)
+	})
+
+	t.Run("regex_extract", func(t *testing.T) {
+		tests := map[string]interface{}{
+			`regex_extract("v[0-9.]+", "Server: nginx v1.25.3")`:                       "v1.25.3",
+			`regex_extract("v([0-9.]+)", "Server: nginx v1.25.3", 1)`:                  "1.25.3",
+			`regex_extract("v([0-9.]+)", "Server: nginx v1.25.3", 0)`:                  "v1.25.3",
+			`regex_extract("v([0-9.]+)", "v1.0 and v2.0", 1)`:                          "1.0",
+			`regex_extract("(a)?b", "b", 1)`:                                           "",
+			`regex_extract("\\d+", "no digits")`:                                       "",
+			`compare_versions(regex_extract("v([0-9.]+)", "nginx v1.25.3", 1), "< 2")`: true,
+		}
+		testDslExpressions(t, tests)
+	})
+
+	t.Run("regex_extract errors", func(t *testing.T) {
+		extract := DefaultHelperFunctions["regex_extract"]
+		for name, args := range map[string][]interface{}{
+			"invalid pattern":    {"(", "x"},
+			"group out of range": {"(a)", "a", float64(2)},
+			"negative group":     {"(a)", "a", float64(-1)},
+			"non-numeric group":  {"(a)", "a", "one"},
+			"missing input":      {"a"},
+		} {
+			_, err := extract(args...)
+			require.Error(t, err, name)
+		}
 	})
 }
 

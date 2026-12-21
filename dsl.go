@@ -943,6 +943,35 @@ func init() {
 
 			return false, nil
 		}))
+	MustAddFunction(NewWithSingleSignature("regex_extract",
+		"(pattern, input string, optionalGroup int) string",
+		true,
+		func(args ...interface{}) (interface{}, error) {
+			if len(args) < 2 || len(args) > 3 {
+				return nil, ErrInvalidDslFunction
+			}
+
+			compiled, err := compileRegex(toString(args[0]))
+			if err != nil {
+				return nil, err
+			}
+
+			group := 0
+			if len(args) == 3 {
+				if group, err = toInt(args[2]); err != nil {
+					return nil, err
+				}
+			}
+			if group < 0 || group > compiled.NumSubexp() {
+				return nil, fmt.Errorf("regex_extract: group %d out of range, pattern has %d", group, compiled.NumSubexp())
+			}
+
+			match := compiled.FindStringSubmatch(toString(args[1]))
+			if match == nil {
+				return "", nil
+			}
+			return match[group], nil
+		}))
 	MustAddFunction(NewWithSingleSignature("equals_any",
 		"(s interface{}, subs ...interface{}) bool",
 		true,
