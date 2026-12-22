@@ -52,6 +52,9 @@ func TestXPathErrors(t *testing.T) {
 		"string-join(//div, ' ')",
 		// So do predicates, even when the result is a number.
 		"count(//div[contains(., 'y')])",
+		// Predicates run inside MoveNext, so the budget can run out mid-loop.
+		"//div[contains(., 'y')]",
+		"//div[contains(., 'x')]",
 	} {
 		_, err = runXPath(nested, query)
 		require.ErrorIs(t, err, errXPathTooManyResults, query)

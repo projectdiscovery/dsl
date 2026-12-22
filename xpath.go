@@ -57,9 +57,11 @@ func runXPath(input, query string) (interface{}, error) {
 			return nil, errXPathTooManyResults
 		}
 		values = append(values, iter.Current().Value())
-		if budget.exceeded {
-			return nil, errXPathTooManyResults
-		}
+	}
+	// Predicates run inside MoveNext, so the budget can run out there too,
+	// which ends the loop early instead of reaching a check inside it.
+	if budget.exceeded {
+		return nil, errXPathTooManyResults
 	}
 	return strings.Join(values, "\n"), nil
 }
