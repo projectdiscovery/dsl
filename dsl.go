@@ -1801,6 +1801,7 @@ func init() {
 	)
 
 	registerWappalyzerFunction()
+	registerJQFunction()
 
 	DefaultHelperFunctions = HelperFunctions()
 	FunctionNames = GetFunctionNames(DefaultHelperFunctions)
