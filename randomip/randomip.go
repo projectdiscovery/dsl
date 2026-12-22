@@ -42,10 +42,10 @@ func GetRandomIPWithCidr(cidrs ...string) (net.IP, error) {
 	switch {
 	case ipnet.Mask[len(ipnet.Mask)-1] == 255:
 		return baseIp, nil
-	case iputil.IsIPv4(baseIp.String()):
-		return getRandomIP(ipnet, 4), nil
-	case iputil.IsIPv6(baseIp.String()):
-		return getRandomIP(ipnet, 16), nil
+	case len(ipnet.IP) == net.IPv4len:
+		return getRandomIP(ipnet, net.IPv4len), nil
+	case len(ipnet.IP) == net.IPv6len:
+		return getRandomIP(ipnet, net.IPv6len), nil
 	default:
 		return nil, errors.New("invalid base ip")
 	}
