@@ -92,6 +92,10 @@ github.com/iangcarroll/cookiemonster v1.6.0 h1:NPFkn/ZZYZgzXhJ1awRnYhZ3fJK3hKWgb
 github.com/iangcarroll/cookiemonster v1.6.0/go.mod h1:n3MvoAq56NkNyCEyhcYs3ZJMzTc9rL3w7IaITI0apMg=
 github.com/invopop/jsonschema v0.14.0 h1:MHQqLhvpNUZfw+hM3AZDYK7jxO8FZoQeQM77g8iyZjg=
 github.com/invopop/jsonschema v0.14.0/go.mod h1:ygm6C2EaVNMBDPpaPlnOA2pFAxBnxGjFlMZABxm9n2I=
+github.com/itchyny/gojq v0.12.21 h1:DPyQ9kEcwF9k4eneX5VfAavh0kDR8CLR2bny1+9AGro=
+github.com/itchyny/gojq v0.12.21/go.mod h1:cgT47OXUC/BWCBh9V4LuuTRSwFIJNR5loUyqlzbIJbw=
+github.com/itchyny/timefmt-go v0.1.9 h1:J4j1qMqZbg5jycwT6zIKfRgZ9aqqMxqanaI6Rr9Ezs8=
+github.com/itchyny/timefmt-go v0.1.9/go.mod h1:5E46Q+zj7vbTgWY8o5YkMeYb4I6GeWLFnetPy5oBrAI=
 github.com/json-iterator/go v1.1.12 h1:PV8peI4a0ysnczrg+LtxykD8LfKY9ML6u2jnxaEnrnM=
 github.com/json-iterator/go v1.1.12/go.mod h1:e30LSqwooZae/UwlEbR2852Gd8hjQvJoHmT4TnhNGBo=
 github.com/kataras/jwt v0.1.8 h1:u71baOsYD22HWeSOg32tCHbczPjdCk7V4MMeJqTtmGk=
@@ -122,8 +126,8 @@ github.com/projectdiscovery/blackrock v0.0.4 h1:xFqk3gqbLDfJuqfpTer+rtwz3q7JLnz/
 github.com/projectdiscovery/blackrock v0.0.4/go.mod h1:ANUtjDfaVrqB453bzToU+YB4cUbvBRpLvEwoWIwlTss=
 github.com/projectdiscovery/gcache v0.0.0-20241015120333-12546c6e3f4c h1:s+lLAlrOrgwlPZQ9DFqNw+kia2nteKnJZ2Ek313yoUc=
 github.com/projectdiscovery/gcache v0.0.0-20241015120333-12546c6e3f4c/go.mod h1:rN35/D3lVx2YDeENFFz06uj8j3XIqK1Ym9XcISF5fzg=
-github.com/projectdiscovery/gologger v1.1.79 h1:Mz80ewJZ9amj8wCT7z3iU++hhJn+0HOSbcZCjplkPU4=
-github.com/projectdiscovery/gologger v1.1.79/go.mod h1:sSBLyMr4fyMvmqMZQoYY1OB66+imjAfH79yC8Iqn524=
+github.com/projectdiscovery/gologger v1.1.80 h1:6p+cg3Kw9Y3BS22HW63jlOUQ3GiYgaMDKZ02PmvEmbs=
+github.com/projectdiscovery/gologger v1.1.80/go.mod h1:NbKMqx/EtveQxkQyDPCWteNwFFPdISgrQ0EOl/ax+0U=
 github.com/projectdiscovery/gostruct v0.0.2 h1:s8gP8ApugGM4go1pA+sVlPDXaWqNP5BBDDSv7VEdG1M=
 github.com/projectdiscovery/gostruct v0.0.2/go.mod h1:H86peL4HKwMXcQQtEa6lmC8FuD9XFt6gkNR0B/Mu5PE=
 github.com/projectdiscovery/govaluate v0.0.0-20261208164851-3660bd5ec956 h1:ZaTpWc61ycrL1P23HWtjoeyksuxDW4q6Ooa0PbPheLI=
@@ -132,10 +136,10 @@ github.com/projectdiscovery/jarm-go v0.0.0-20260910160638-430e2bae86f6 h1:GUHQYL
 github.com/projectdiscovery/jarm-go v0.0.0-20260910160638-430e2bae86f6/go.mod h1:f8P5X5+jEkUqK9z3oNWtSH1g23jMfw3nuEqmtA1jXA4=
 github.com/projectdiscovery/mapcidr v1.1.97 h1:7FkxNNVXp+m1rIu5Nv/2SrF9k4+LwP8QuWs2puwy+2w=
 github.com/projectdiscovery/mapcidr v1.1.97/go.mod h1:9dgTJh1SP02gYZdpzMjm6vtYFkEHQHoTyaVNvaeJ7lA=
-github.com/projectdiscovery/utils v0.12.0 h1:C+aNE9I1FQkRSPjeCcsSp8g0cNpmO9stT0H/dLqeI1A=
-github.com/projectdiscovery/utils v0.12.0/go.mod h1:igOy3iQbs39amFkuMyqYrV9mldXcqt+kUrzr4JEdZtc=
-github.com/projectdiscovery/wappalyzergo v0.3.13 h1:z1/0K84acqDhGu2IkN7iuEyrycXAR9aRUvMxBIgPkZ8=
-github.com/projectdiscovery/wappalyzergo v0.3.13/go.mod h1:2zwyNUHtc/iyrgZ61P+8NvoPn6GHEOdKA7YrfOtT4XA=
+github.com/projectdiscovery/utils v0.12.1 h1:rlvUSrG3YGeTDna1hPjjUOHNzZkcCbJSv7PsqAl3UGc=
+github.com/projectdiscovery/utils v0.12.1/go.mod h1:kQcLalb3gw2squQOAVCwjgNcytSQxFTPD960Sb5xF1k=
+github.com/projectdiscovery/wappalyzergo v0.3.14 h1:STkvuP9lyXQERxtukROseI8SfELjma/hDLjUohkf+r0=
+github.com/projectdiscovery/wappalyzergo v0.3.14/go.mod h1:2zwyNUHtc/iyrgZ61P+8NvoPn6GHEOdKA7YrfOtT4XA=
 github.com/rogpeppe/go-internal v1.13.1 h1:KvO1DLK/DRN07sQ1LQKScxyZJuNnedQ5/wKSR38lUII=
 github.com/rogpeppe/go-internal v1.13.1/go.mod h1:uMEvuHeurkdAXX61udpOXGD/AzZDWNMNyH2VO9fmH0o=
 github.com/saintfish/chardet v0.0.0-20230101081208-5e3ef4b5456d h1:hrujxIzL1woJ7AwssoOcM/tq5JjjG2yYOc8odClEiXA=

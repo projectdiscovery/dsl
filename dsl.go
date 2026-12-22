@@ -560,6 +560,10 @@ func init() {
 		stdBase64 := base64.StdEncoding.EncodeToString([]byte(toString(args[0])))
 		return insertInto(stdBase64, 76, '\n'), nil
 	}))
+	// JWTs and PKCE challenges use this unpadded URL-safe form (RFC 4648 section 5).
+	MustAddFunction(NewWithPositionalArgs("base64_url", 1, true, func(args ...interface{}) (interface{}, error) {
+		return base64.RawURLEncoding.EncodeToString([]byte(toString(args[0]))), nil
+	}))
 	MustAddFunction(NewWithPositionalArgs("base64_decode", 1, true, func(args ...interface{}) (interface{}, error) {
 		data, err := base64.StdEncoding.DecodeString(toString(args[0]))
 		return string(data), err
@@ -942,6 +946,35 @@ func init() {
 			}
 
 			return false, nil
+		}))
+	MustAddFunction(NewWithSingleSignature("regex_extract",
+		"(pattern, input string, optionalGroup int) string",
+		true,
+		func(args ...interface{}) (interface{}, error) {
+			if len(args) < 2 || len(args) > 3 {
+				return nil, ErrInvalidDslFunction
+			}
+
+			compiled, err := compileRegex(toString(args[0]))
+			if err != nil {
+				return nil, err
+			}
+
+			group := 0
+			if len(args) == 3 {
+				if group, err = toInt(args[2]); err != nil {
+					return nil, err
+				}
+			}
+			if group < 0 || group > compiled.NumSubexp() {
+				return nil, fmt.Errorf("regex_extract: group %d out of range, pattern has %d", group, compiled.NumSubexp())
+			}
+
+			match := compiled.FindStringSubmatch(toString(args[1]))
+			if match == nil {
+				return "", nil
+			}
+			return match[group], nil
 		}))
 	MustAddFunction(NewWithSingleSignature("equals_any",
 		"(s interface{}, subs ...interface{}) bool",
@@ -1802,6 +1835,7 @@ func init() {
 
 	registerWappalyzerFunction()
 	registerXPathFunction()
+	registerJQFunction()
 
 	DefaultHelperFunctions = HelperFunctions()
 	FunctionNames = GetFunctionNames(DefaultHelperFunctions)

@@ -11,10 +11,10 @@ require (
 	github.com/kataras/jwt v0.1.8
 	github.com/logrusorgru/aurora v2.0.3+incompatible
 	github.com/pkg/errors v0.9.1
-	github.com/projectdiscovery/gologger v1.1.79
+	github.com/projectdiscovery/gologger v1.1.80
 	github.com/projectdiscovery/gostruct v0.0.2
 	github.com/projectdiscovery/mapcidr v1.1.97
-	github.com/projectdiscovery/utils v0.12.0
+	github.com/projectdiscovery/utils v0.12.1
 	github.com/spaolacci/murmur3 v1.1.0
 	github.com/spf13/cast v1.10.0
 	github.com/stretchr/testify v1.12.1
@@ -26,8 +26,9 @@ require (
 require (
 	github.com/antchfx/htmlquery v1.4.0
 	github.com/antchfx/xpath v1.4.1
+	github.com/itchyny/gojq v0.12.21
 	github.com/projectdiscovery/gcache v0.0.0-20241015120333-12546c6e3f4c
-	github.com/projectdiscovery/wappalyzergo v0.3.13
+	github.com/projectdiscovery/wappalyzergo v0.3.14
 )
 
 require (
@@ -37,8 +38,8 @@ require (
 	github.com/go-logr/logr v1.4.2 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/golang/groupcache v0.0.0-20210331224755-41bb18bfe9da // indirect
-	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/invopop/jsonschema v0.14.0 // indirect
+	github.com/itchyny/timefmt-go v0.1.9 // indirect
 	github.com/pb33f/ordered-map/v2 v2.3.1 // indirect
 	github.com/projectdiscovery/jarm-go v0.0.0-20260910160638-430e2bae86f6 // indirect
 	github.com/standard-webhooks/standard-webhooks/libraries v0.0.1 // indirect

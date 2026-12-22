@@ -556,6 +556,7 @@ func TestGetPrintableDslFunctionSignatures(t *testing.T) {
 	base64(arg1 interface{}) interface{}
 	base64_decode(arg1 interface{}) interface{}
 	base64_py(arg1 interface{}) interface{}
+	base64_url(arg1 interface{}) interface{}
 	bin_to_dec(arg1 interface{}) interface{}
 	compare_versions(firstVersion, constraints ...string) bool
 	concat(args ...interface{}) string
@@ -591,6 +592,7 @@ func TestGetPrintableDslFunctionSignatures(t *testing.T) {
 	jarm(arg1 interface{}) interface{}
 	join(separator string, elements ...interface{}) string
 	join(separator string, elements []interface{}) string
+	jq(arg1, arg2 interface{}) interface{}
 	json_minify(arg1 interface{}) interface{}
 	json_prettify(arg1 interface{}) interface{}
 	len(arg1 interface{}) interface{}
@@ -613,6 +615,7 @@ func TestGetPrintableDslFunctionSignatures(t *testing.T) {
 	regex(arg1, arg2 interface{}) interface{}
 	regex_all(pattern string, inputs ...string) bool
 	regex_any(pattern string, inputs ...string) bool
+	regex_extract(pattern, input string, optionalGroup int) string
 	remove_bad_chars(arg1, arg2 interface{}) interface{}
 	repeat(arg1, arg2 interface{}) interface{}
 	replace(arg1, arg2, arg3 interface{}) interface{}
@@ -674,6 +677,8 @@ func TestDslExpressions(t *testing.T) {
 		`base64("Hello")`:                                "SGVsbG8=",
 		`base64(1234)`:                                   "MTIzNA==",
 		`base64_py("Hello")`:                             "SGVsbG8=\n",
+		`base64_url(hex_decode("fbff"))`:                 "-_8",
+		`base64_url("Hello")`:                            "SGVsbG8",
 		`hex_encode("aa")`:                               "6161",
 		`hex_encode("aa", "standard")`:                   "6161",
 		`hex_encode("aa", "x")`:                          "\\x61\\x61",
@@ -1519,6 +1524,33 @@ func TestRegexFunctions(t *testing.T) {
 		}
 		testDslExpressions(t, tests)
 	})
+
+	t.Run("regex_extract", func(t *testing.T) {
+		tests := map[string]interface{}{
+			`regex_extract("v[0-9.]+", "Server: nginx v1.25.3")`:                       "v1.25.3",
+			`regex_extract("v([0-9.]+)", "Server: nginx v1.25.3", 1)`:                  "1.25.3",
+			`regex_extract("v([0-9.]+)", "Server: nginx v1.25.3", 0)`:                  "v1.25.3",
+			`regex_extract("v([0-9.]+)", "v1.0 and v2.0", 1)`:                          "1.0",
+			`regex_extract("(a)?b", "b", 1)`:                                           "",
+			`regex_extract("\\d+", "no digits")`:                                       "",
+			`compare_versions(regex_extract("v([0-9.]+)", "nginx v1.25.3", 1), "< 2")`: true,
+		}
+		testDslExpressions(t, tests)
+	})
+
+	t.Run("regex_extract errors", func(t *testing.T) {
+		extract := DefaultHelperFunctions["regex_extract"]
+		for name, args := range map[string][]interface{}{
+			"invalid pattern":    {"(", "x"},
+			"group out of range": {"(a)", "a", float64(2)},
+			"negative group":     {"(a)", "a", float64(-1)},
+			"non-numeric group":  {"(a)", "a", "one"},
+			"missing input":      {"a"},
+		} {
+			_, err := extract(args...)
+			require.Error(t, err, name)
+		}
+	})
 }
 
 func TestEqualAnyFunction(t *testing.T) {
@@ -1640,5 +1672,13 @@ func TestIContains(t *testing.T) {
 	}
 	for expr, want := range tests {
 		require.Equal(t, want, evaluateExpression(t, expr), expr)
+	}
+}
+
+// Templates build PKCE challenges and JWT segments by rewriting base64 by hand.
+func TestBase64URLMatchesTheHandRolledForm(t *testing.T) {
+	for _, input := range []string{`hex_decode(sha256("verifier"))`, `hex_decode("fbff")`, `"a"`} {
+		expr := fmt.Sprintf(`base64_url(%[1]s) == trim_right(replace(replace(base64(%[1]s), "+", "-"), "/", "_"), "=")`, input)
+		require.Equal(t, true, evaluateExpression(t, expr), expr)
 	}
 }
