@@ -1834,6 +1834,7 @@ func init() {
 	)
 
 	registerWappalyzerFunction()
+	registerXPathFunction()
 	registerJQFunction()
 
 	DefaultHelperFunctions = HelperFunctions()
