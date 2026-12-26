@@ -124,6 +124,16 @@ func runJQ(input, query string) (interface{}, error) {
 // above 2^53, which corrupts extracted IDs. Numbers become the types gojq
 // computes with (int, *big.Int, float64).
 func decodeJSON(input string) (interface{}, error) {
+	document, err := decodeJSONLiteral(input)
+	if err != nil {
+		return nil, err
+	}
+	return normalizeJSONNumbers(document), nil
+}
+
+// decodeJSONLiteral decodes a single JSON value of any type, keeping numbers
+// as written (json.Number).
+func decodeJSONLiteral(input string) (interface{}, error) {
 	decoder := json.NewDecoder(strings.NewReader(input))
 	decoder.UseNumber()
 	var document interface{}
@@ -133,7 +143,7 @@ func decodeJSON(input string) (interface{}, error) {
 	if _, err := decoder.Token(); err != io.EOF {
 		return nil, errors.New("unexpected data after the JSON value")
 	}
-	return normalizeJSONNumbers(document), nil
+	return document, nil
 }
 
 func normalizeJSONNumbers(value interface{}) interface{} {
