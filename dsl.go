@@ -1537,19 +1537,19 @@ func init() {
 			return jwt.Sign(jwtAlgorithm, optionalSignature, jsonData, signOpts...)
 		}))
 	MustAddFunction(NewWithPositionalArgs("json_minify", 1, true, func(args ...interface{}) (interface{}, error) {
-		var data map[string]interface{}
-
-		err := json.Unmarshal([]byte(toString(args[0])), &data)
+		data, err := decodeJSONLiteral(toString(args[0]))
 		if err != nil {
 			return nil, err
 		}
 
-		minified, err := json.Marshal(data)
-		if err != nil {
+		var buf bytes.Buffer
+		encoder := json.NewEncoder(&buf)
+		encoder.SetEscapeHTML(false)
+		if err := encoder.Encode(data); err != nil {
 			return nil, err
 		}
 
-		return string(minified), nil
+		return strings.TrimSuffix(buf.String(), "\n"), nil
 	}))
 	MustAddFunction(NewWithPositionalArgs("json_prettify", 1, true, func(args ...interface{}) (interface{}, error) {
 		var buf bytes.Buffer

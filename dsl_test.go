@@ -1386,6 +1386,28 @@ func evaluateExpression(t *testing.T, dslExpression string, functions ...dslFunc
 	return actualResult
 }
 
+func TestJSONMinifyPreservesValues(t *testing.T) {
+	tests := map[string]string{
+		`{ "id": 12345678901234567 }`:      `{"id":12345678901234567}`,
+		`{ "price": 1.10, "size": 1e400 }`: `{"price":1.10,"size":1e400}`,
+		`{ "q": "<a href='/?x=1&y=2'>" }`:  `{"q":"<a href='/?x=1&y=2'>"}`,
+		`[ { "b": 1, "a": [ ] }, 2 ]`:      `[{"a":[],"b":1},2]`,
+	}
+	minify := DefaultHelperFunctions["json_minify"]
+	for input, want := range tests {
+		t.Run(input, func(t *testing.T) {
+			got, err := minify(input)
+			require.NoError(t, err)
+			require.Equal(t, want, got)
+		})
+	}
+
+	for _, input := range []string{``, `{"a":}`, `{"a":1} {"b":2}`} {
+		_, err := minify(input)
+		require.Error(t, err, input)
+	}
+}
+
 func TestFakerDslExpressionsWithArguments(t *testing.T) {
 	require.EqualValues(t, 5, evaluateFakerExpression(t, "rand_number(5, 5)"))
 	require.Regexp(t, `^[a-zA-Z]{3}$`, evaluateFakerExpression(t, `rand_lexify("???")`))
