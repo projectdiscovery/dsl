@@ -6,6 +6,7 @@ package llm
 
 import (
 	"context"
+	"crypto/sha256"
 	"os"
 	"strings"
 	"sync"
@@ -46,7 +47,8 @@ var (
 
 func client(model string) (*utilsllm.Client, error) {
 	cfg := newConfig(model)
-	key := cfg.Provider + "\x00" + cfg.BaseURL + "\x00" + model
+	keyHash := sha256.Sum256([]byte(cfg.APIKey))
+	key := cfg.Provider + "\x00" + cfg.BaseURL + "\x00" + model + "\x00" + string(keyHash[:])
 
 	clientsMu.Lock()
 	defer clientsMu.Unlock()
