@@ -6,6 +6,7 @@ package llm
 
 import (
 	"context"
+	"crypto/subtle"
 	"os"
 	"strings"
 	"sync"
@@ -36,23 +37,30 @@ const (
 	defaultMaxCalls       = 1024
 )
 
+type cachedClient struct {
+	apiKey []byte
+	client *utilsllm.Client
+}
+
 // clients are memoized per (provider, base-url, model) so caching persists
 // across calls within a process rather than resetting on every llm_prompt
-// invocation.
+// invocation. Each entry holds the client for the current API key, and a
+// rotated key replaces it, so clients for old keys are not kept.
 var (
 	clientsMu sync.Mutex
-	clients   = map[string]*utilsllm.Client{}
+	clients   = map[string]cachedClient{}
 )
 
 func client(model string) (*utilsllm.Client, error) {
 	cfg := newConfig(model)
 	key := cfg.Provider + "\x00" + cfg.BaseURL + "\x00" + model
+	apiKeyBytes := []byte(cfg.APIKey)
 
 	clientsMu.Lock()
 	defer clientsMu.Unlock()
 
-	if c, ok := clients[key]; ok {
-		return c, nil
+	if entry, ok := clients[key]; ok && subtle.ConstantTimeCompare(entry.apiKey, apiKeyBytes) == 1 {
+		return entry.client, nil
 	}
 
 	c, err := utilsllm.New(cfg)
@@ -60,7 +68,7 @@ func client(model string) (*utilsllm.Client, error) {
 		return nil, err
 	}
 
-	clients[key] = c
+	clients[key] = cachedClient{apiKey: apiKeyBytes, client: c}
 
 	return c, nil
 }
@@ -90,7 +98,7 @@ func newConfig(model string) utilsllm.Config {
 func resetClients() {
 	clientsMu.Lock()
 	defer clientsMu.Unlock()
-	clients = map[string]*utilsllm.Client{}
+	clients = map[string]cachedClient{}
 }
 
 // apiKey resolves the provider key, preferring the shared LLM_API_KEY and
