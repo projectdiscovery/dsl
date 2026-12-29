@@ -758,6 +758,16 @@ func TestDslExpressions(t *testing.T) {
 		`bin_to_dec("0b1010")`:                                    float64(10),
 		`bin_to_dec("1010")`:                                      float64(10),
 		`bin_to_dec(1010)`:                                        float64(10),
+		`hex_to_dec("0XFF")`:                                      float64(255),
+		`hex_to_dec("-0xff")`:                                     float64(-255),
+		`hex_to_dec("+0xff")`:                                     float64(255),
+		`oct_to_dec("0O17")`:                                      float64(15),
+		`oct_to_dec("-0o17")`:                                     float64(-15),
+		`bin_to_dec("0B1010")`:                                    float64(10),
+		`bin_to_dec("-0b1010")`:                                   float64(-10),
+		`hex_to_dec("0xff_ff")`:                                   float64(65535),
+		`oct_to_dec("0o17_17")`:                                   float64(975),
+		`bin_to_dec("0b1010_1010")`:                               float64(170),
 		`compare_versions('v1.0.0', '<1.1.1')`:                    true,
 		`compare_versions('v1.1.1', '>v1.1.0')`:                   true,
 		`compare_versions('v1.0.0', '>v0.0.1,<v1.0.1')`:           true,
@@ -816,6 +826,36 @@ PQIDAQAB
 	}
 
 	testDslExpressions(t, dslExpressions)
+}
+
+func TestNumberToDecimalRejectsInvalidPrefixedAndUnprefixedInput(t *testing.T) {
+	errorCases := []string{
+		`hex_to_dec("0x-ff")`,
+		`oct_to_dec("0o-17")`,
+		`bin_to_dec("0b-1010")`,
+		`hex_to_dec("ff_ff")`,
+		`oct_to_dec("17_17")`,
+		`bin_to_dec("1010_1010")`,
+	}
+	for _, dslExpression := range errorCases {
+		t.Run(dslExpression, func(t *testing.T) {
+			compiledExpression, err := govaluate.NewEvaluableExpressionWithFunctions(dslExpression, DefaultHelperFunctions)
+			require.NoError(t, err, "Error while compiling the %q expression", dslExpression)
+
+			_, err = compiledExpression.Evaluate(make(map[string]interface{}))
+			require.Error(t, err, "expected %q to return an error", dslExpression)
+		})
+	}
+
+	unprefixed := map[string]interface{}{
+		`hex_to_dec("ff")`:      float64(255),
+		`hex_to_dec("-ff")`:     float64(-255),
+		`oct_to_dec("1234567")`: float64(342391),
+		`oct_to_dec("-17")`:     float64(-15),
+		`bin_to_dec("1010")`:    float64(10),
+		`bin_to_dec("-1010")`:   float64(-10),
+	}
+	testDslExpressions(t, unprefixed)
 }
 
 func TestDateTimeDSLFunction(t *testing.T) {

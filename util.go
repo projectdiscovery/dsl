@@ -292,7 +292,13 @@ func appendSingleDigitZero(value string) string {
 
 func stringNumberToDecimal(args []interface{}, prefix string, base int) (interface{}, error) {
 	input := toString(args[0])
-	if strings.HasPrefix(input, prefix) {
+	// strconv.ParseInt with base 0 reads an optional sign and a prefix in
+	// either case (e.g. "-0xff", "0XFF"), so use it when the prefix is present.
+	digits := input
+	if len(digits) > 0 && (digits[0] == '-' || digits[0] == '+') {
+		digits = digits[1:]
+	}
+	if len(digits) > len(prefix) && strings.EqualFold(digits[:len(prefix)], prefix) {
 		base = 0
 	}
 	if number, err := strconv.ParseInt(input, base, 64); err == nil {
